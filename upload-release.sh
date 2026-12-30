@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/sw/bash/bin/bash
 set -x
 SELF="$0"
 TAG="$1"

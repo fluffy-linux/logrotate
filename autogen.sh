@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 autoreconf --force --install --warnings=all
 ret=$?
 if [ $ret -ne 0 ]; then
