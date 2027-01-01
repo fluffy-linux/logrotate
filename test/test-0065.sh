@@ -9,7 +9,7 @@ cleanup 65
 # should be the name of the removed log
 preptest test.log 65 1 0
 
-DATESTRING=$(/bin/date +%Y%m%d)
+DATESTRING=$(date +%Y%m%d)
 
 $RLR test-config.65 --force || exit 23
 checkoutput <<EOF

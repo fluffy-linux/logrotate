@@ -9,7 +9,7 @@ cleanup 30
 # and log should not be rotated
 preptest test.log 30 1 0
 
-DATESTRING=$(/bin/date +%Y%m%d)
+DATESTRING=$(date +%Y%m%d)
 echo "one" > test.log-$DATESTRING
 
 $RLR test-config.30 --force && exit 23

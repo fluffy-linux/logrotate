@@ -6,6 +6,7 @@ cleanup 110
 
 # ------------------------------- Test 110 ------------------------------------
 # Does "create 1000 1001" mean "mode 01000, owner 1001", or "owner 1000, group 1001"?
+# (By the numbers of who runs this: not every system has a user 1 and a group 2.)
 
 preptest test1.log 110 1
 preptest test2.log 110 1
@@ -14,12 +15,12 @@ preptest test4.log 110 1
 
 $RLR test-config.110 --force 2>&1 | tee output.log
 
-if ! grep -qE 'test1.log mode = 0755 uid = 1 gid = 2' output.log; then
+if ! grep -qE "test1.log mode = 0755 uid = $(id -u) gid = $(id -g)" output.log; then
 	echo "\"create 0755 1001 1002\" should mean mode 0755 numeric UID 1001 numeric GID 1002"
 	exit 3
 fi
 
-if ! grep -qE 'test2.log mode = [0-9]+ uid = 1 gid = 2' output.log; then
+if ! grep -qE "test2.log mode = 0[0-7]{3} uid = $(id -u) gid = $(id -g)" output.log; then
 	echo "\"create 1001 1002\" should mean numeric UID 1001 numeric GID 1002"
 	exit 3
 fi

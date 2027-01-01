@@ -9,7 +9,7 @@ cleanup 27
 # combination with "delaycompress" and "dateext" option.
 preptest test.log 27 1 0
 
-DATESTRING=$(/bin/date +%Y%m%d)
+DATESTRING=$(date +%Y%m%d)
 
 $RLR test-config.27 --force || exit 23
 checkoutput <<EOF

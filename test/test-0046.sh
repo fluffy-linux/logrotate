@@ -14,7 +14,7 @@ logrotate state -- version 1
 "$PWD/test2.l
 EOF
 
-DATESTRING=$(/bin/date +%Y%m%d)
+DATESTRING=$(date +%Y%m%d)
 $RLR test-config.46 2>error.log && exit 23
 
 grep "error: bad line 3 in state file state" error.log >/dev/null

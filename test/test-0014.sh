@@ -10,7 +10,7 @@ preptest test.log 14 1 0
 
 $RLR test-config.14 --force || exit 23
 
-DATESTRING=$(/bin/date +%Y-%m-%d)
+DATESTRING=$(date +%Y-%m-%d)
 
 checkoutput <<EOF
 test.log 0

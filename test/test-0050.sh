@@ -8,9 +8,9 @@ cleanup 50
 # test that hourly rotation works properly
 preptest test.log 50 1 0
 
-DATESTRING=$(/bin/date +%Y%m%d%H)
-NOW=$(/bin/date "+%Y-%-m-%-d-%-H" 2>/dev/null)
-HOURAGO=$(/bin/date "+%Y-%-m-%-d-%-H" --date "1 hour ago" 2>/dev/null)
+DATESTRING=$(date +%Y%m%d%H)
+NOW=$(date "+%Y-%-m-%-d-%-H" 2>/dev/null)
+HOURAGO=$(date "+%Y-%-m-%-d-%-H" --date "1 hour ago" 2>/dev/null)
 GNUDATE=$?
 
 # --force to trigger rotation

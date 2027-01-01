@@ -10,7 +10,7 @@ preptest test.log 60 1 0
 
 $RLR test-config.60 --force -l ./logrotate.log || exit 23
 
-DATESTRING=$(/bin/date +%Y-%m-%d-%H)
+DATESTRING=$(date +%Y-%m-%d-%H)
 
 grep "reading config file test-config.60" logrotate.log >/dev/null
 if [ $? != 0 ]; then

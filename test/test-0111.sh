@@ -13,7 +13,7 @@ echo bar > test.log.2001-01-01-1200
 
 $RLR test-config.111 --force || exit 23
 
-DATESTRING=$(/bin/date +%Y-%m-%d%z)
+DATESTRING=$(date +%Y-%m-%d%z)
 
 checkoutput <<EOF
 test.log 0

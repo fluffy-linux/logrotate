@@ -8,8 +8,8 @@ cleanup 67
 # firstaction and lastaction scripts should be called if no file is rotated
 preptest test.log 67 1 0
 
-DATESTRING=$(/bin/date +%Y%m%d)
-TODAY=$(/bin/date "+%Y-%m-%d" 2>/dev/null)
+DATESTRING=$(date +%Y%m%d)
+TODAY=$(date "+%Y-%m-%d" 2>/dev/null)
 
 echo removed > "test.log$TODAY"
 

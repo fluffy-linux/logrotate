@@ -1,13 +1,13 @@
 &DIR&/test1.log {
     daily
     rotate 1
-    create 0755 1 2
+    create 0755 &UID& &GID&
 }
 
 &DIR&/test2.log {
     daily
     rotate 1
-    create 1 2
+    create &UID& &GID&
 }
 
 &DIR&/test3.log {
