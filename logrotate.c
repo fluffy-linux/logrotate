@@ -1114,7 +1114,11 @@ static int mailLog(const struct logInfo *log, const char *logFile, const char *m
                 exit(1);
             }
 
-            execlp(uncompressCommand, uncompressCommand, (char *) NULL);
+            /* The default is gzip itself, told to uncompress: gunzip is a
+               script, which may not be installed. */
+            execlp(uncompressCommand, uncompressCommand,
+                   strcmp(uncompressCommand, UNCOMPRESS_COMMAND) ? NULL : "-d",
+                   (char *) NULL);
             message(MESS_ERROR, "cannot execute uncompress command: %s\n", strerror(errno));
             exit(1);
         }
@@ -3270,7 +3274,7 @@ int main(int argc, const char **argv)
                 printf("\n");
                 printf("    Default mail command:       %s\n", DEFAULT_MAIL_COMMAND);
                 printf("    Default compress command:   %s\n", COMPRESS_COMMAND);
-                printf("    Default uncompress command: %s\n", UNCOMPRESS_COMMAND);
+                printf("    Default uncompress command: %s -d\n", UNCOMPRESS_COMMAND);
                 printf("    Default compress extension: %s\n", COMPRESS_EXT);
                 printf("    Default state file path:    %s\n", STATEFILE);
 #ifdef WITH_ACL

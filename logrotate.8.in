@@ -519,7 +519,7 @@ Specifies which command to use to compress log files.  The default is
 .TP
 \fBuncompresscmd\fR
 Specifies which command to use to uncompress log files.  The default is
-\fBgunzip\fR(1).
+\fBgzip -d\fR.
 
 .TP
 \fBcompressext\fR
