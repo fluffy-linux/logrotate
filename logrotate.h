@@ -38,7 +38,7 @@
 #define WITH_SELINUX 1
 #endif
 
-#ifdef HAVE_LIBACL
+#ifdef HAVE_FGETXATTR
 #define WITH_ACL 1
 #endif
 

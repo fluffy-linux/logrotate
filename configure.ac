@@ -51,11 +51,8 @@ AC_ARG_WITH([acl],
     [support handling ACL (yes,no,check) @<:@default=check@:>@])],
   [],
   [with_acl=check])
-AS_CASE(["$with_acl"],
-  [yes], [AC_CHECK_LIB([acl],[acl_get_file])],
-  [no], [],
-  [AC_CHECK_LIB([acl],[acl_get_file])])
-AS_IF([test "$ac_cv_lib_acl_acl_get_file" = yes],
+AS_IF([test "$with_acl" != no], [AC_CHECK_FUNCS([fgetxattr])])
+AS_IF([test "$ac_cv_func_fgetxattr" = yes],
   echo "1" > ./test/test.ACL; WITH_ACL="yes";, echo "0" > ./test/test.ACL;)
 
 DEFAULT_MAIL_COMMAND="/bin/mail"

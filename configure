@@ -6098,99 +6098,17 @@ else $as_nop
   with_acl=check
 fi
 
-case "$with_acl" in #(
-  yes) :
-    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for acl_get_file in -lacl" >&5
-printf %s "checking for acl_get_file in -lacl... " >&6; }
-if test ${ac_cv_lib_acl_acl_get_file+y}
+if test "$with_acl" != no
 then :
-  printf %s "(cached) " >&6
-else $as_nop
-  ac_check_lib_save_LIBS=$LIBS
-LIBS="-lacl  $LIBS"
-cat confdefs.h - <<_ACEOF >conftest.$ac_ext
-/* end confdefs.h.  */
-
-/* Override any GCC internal prototype to avoid an error.
-   Use char because int might match the return type of a GCC
-   builtin and then its argument prototype would still apply.  */
-char acl_get_file ();
-int
-main (void)
-{
-return acl_get_file ();
-  ;
-  return 0;
-}
-_ACEOF
-if ac_fn_c_try_link "$LINENO"
+  ac_fn_c_check_func "$LINENO" "fgetxattr" "ac_cv_func_fgetxattr"
+if test "x$ac_cv_func_fgetxattr" = xyes
 then :
-  ac_cv_lib_acl_acl_get_file=yes
-else $as_nop
-  ac_cv_lib_acl_acl_get_file=no
-fi
-rm -f core conftest.err conftest.$ac_objext conftest.beam \
-    conftest$ac_exeext conftest.$ac_ext
-LIBS=$ac_check_lib_save_LIBS
-fi
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_acl_acl_get_file" >&5
-printf "%s\n" "$ac_cv_lib_acl_acl_get_file" >&6; }
-if test "x$ac_cv_lib_acl_acl_get_file" = xyes
-then :
-  printf "%s\n" "#define HAVE_LIBACL 1" >>confdefs.h
-
-  LIBS="-lacl $LIBS"
+  printf "%s\n" "#define HAVE_FGETXATTR 1" >>confdefs.h
 
 fi
- ;; #(
-  no) :
-     ;; #(
-  *) :
-    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for acl_get_file in -lacl" >&5
-printf %s "checking for acl_get_file in -lacl... " >&6; }
-if test ${ac_cv_lib_acl_acl_get_file+y}
-then :
-  printf %s "(cached) " >&6
-else $as_nop
-  ac_check_lib_save_LIBS=$LIBS
-LIBS="-lacl  $LIBS"
-cat confdefs.h - <<_ACEOF >conftest.$ac_ext
-/* end confdefs.h.  */
-
-/* Override any GCC internal prototype to avoid an error.
-   Use char because int might match the return type of a GCC
-   builtin and then its argument prototype would still apply.  */
-char acl_get_file ();
-int
-main (void)
-{
-return acl_get_file ();
-  ;
-  return 0;
-}
-_ACEOF
-if ac_fn_c_try_link "$LINENO"
-then :
-  ac_cv_lib_acl_acl_get_file=yes
-else $as_nop
-  ac_cv_lib_acl_acl_get_file=no
-fi
-rm -f core conftest.err conftest.$ac_objext conftest.beam \
-    conftest$ac_exeext conftest.$ac_ext
-LIBS=$ac_check_lib_save_LIBS
-fi
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_acl_acl_get_file" >&5
-printf "%s\n" "$ac_cv_lib_acl_acl_get_file" >&6; }
-if test "x$ac_cv_lib_acl_acl_get_file" = xyes
-then :
-  printf "%s\n" "#define HAVE_LIBACL 1" >>confdefs.h
-
-  LIBS="-lacl $LIBS"
 
 fi
- ;;
-esac
-if test "$ac_cv_lib_acl_acl_get_file" = yes
+if test "$ac_cv_func_fgetxattr" = yes
 then :
   echo "1" > ./test/test.ACL; WITH_ACL="yes";
 else $as_nop

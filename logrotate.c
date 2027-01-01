@@ -35,8 +35,15 @@ static int selinux_enforce = 0;
 #endif
 
 #ifdef WITH_ACL
-#include "sys/acl.h"
-#define acl_type acl_t
+#include <sys/xattr.h>
+/* A file's ACL, as the kernel gives it and takes it: it is only ever copied
+ * from file to file, whole, which needs no libacl.  Size 0: it has none. */
+struct file_acl {
+    size_t size;
+    char value[];
+};
+#define ACL_ATTRIBUTE "system.posix_acl_access"
+#define acl_type struct file_acl *
 #else
 #define acl_type void *
 #endif
@@ -550,6 +557,48 @@ static int runScript(const struct logInfo *log, const char *logfn, const char *l
 }
 
 #ifdef WITH_ACL
+static ssize_t read_acl(int fd, const char *path, void *value, size_t size)
+{
+    if (path)
+        return getxattr(path, ACL_ATTRIBUTE, value, size);
+    return fgetxattr(fd, ACL_ATTRIBUTE, value, size);
+}
+
+/* The ACL of fd, or of path; NULL, with errno, if it can't be read */
+static struct file_acl *get_file_acl(int fd, const char *path)
+{
+    struct file_acl *acl;
+    ssize_t size = read_acl(fd, path, NULL, 0);
+
+    if (size == -1 && errno == ENODATA)
+        size = 0;
+    if (size == -1)
+        return NULL;
+    acl = malloc(sizeof(*acl) + (size_t) size);
+    if (acl == NULL)
+        return NULL;
+    if (size > 0)
+        size = read_acl(fd, path, acl->value, (size_t) size);
+    if (size == -1) {
+        int saved_errno = errno;
+        free(acl);
+        errno = saved_errno;
+        return NULL;
+    }
+    acl->size = (size_t) size;
+    return acl;
+}
+
+/* Without an ACL to set, one that the file has of its directory goes. */
+static int set_file_acl(int fd, const struct file_acl *acl)
+{
+    if (acl->size > 0)
+        return fsetxattr(fd, ACL_ATTRIBUTE, acl->value, acl->size, 0);
+    if (fremovexattr(fd, ACL_ATTRIBUTE) == -1 && errno != ENODATA)
+        return -1;
+    return 0;
+}
+
 static int is_acl_well_supported(int err)
 {
     switch (err) {
@@ -650,7 +699,7 @@ static int createOutputFile(const char *fileName, int flags, const struct stat *
 
 #ifdef WITH_ACL
     if (!force_mode && acl) {
-        if (acl_set_fd(fd, acl) == -1) {
+        if (set_file_acl(fd, acl) == -1) {
             if (is_acl_well_supported(errno)) {
                 message(MESS_ERROR, "setting ACL for %s: %s\n",
                         fileName, strerror(errno));
@@ -660,7 +709,7 @@ static int createOutputFile(const char *fileName, int flags, const struct stat *
             acl_set = 0;
         }
         else {
-            acl_set = 1;
+            acl_set = acl->size > 0;
         }
     }
 #else
@@ -860,7 +909,7 @@ static int compressLogFile(const char *name, const struct logInfo *log, const st
     }
 
 #ifdef WITH_ACL
-    if ((prev_acl = acl_get_fd(inFile)) == NULL) {
+    if ((prev_acl = get_file_acl(inFile, NULL)) == NULL) {
         if (is_acl_well_supported(errno)) {
             message(MESS_ERROR, "getting file ACL %s: %s\n",
                     name, strerror(errno));
@@ -882,7 +931,7 @@ static int compressLogFile(const char *name, const struct logInfo *log, const st
     restoreSecCtx(&prevCtx);
 #ifdef WITH_ACL
     if (prev_acl) {
-        acl_free(prev_acl);
+        free(prev_acl);
         prev_acl = NULL;
     }
 #endif
@@ -1295,7 +1344,7 @@ static int copyTruncate(const char *currLog, const char *saveLog, const struct s
                 goto fail;
             }
 #ifdef WITH_ACL
-            if ((prev_acl = acl_get_fd(fdcurr)) == NULL) {
+            if ((prev_acl = get_file_acl(fdcurr, NULL)) == NULL) {
                 if (is_acl_well_supported(errno)) {
                     message(MESS_ERROR, "getting file ACL %s: %s\n",
                             currLog, strerror(errno));
@@ -1308,7 +1357,7 @@ static int copyTruncate(const char *currLog, const char *saveLog, const struct s
             restoreSecCtx(&prevCtx);
 #ifdef WITH_ACL
             if (prev_acl) {
-                acl_free(prev_acl);
+                free(prev_acl);
                 prev_acl = NULL;
             }
 #endif
@@ -2174,7 +2223,7 @@ static int rotateSingleLog(const struct logInfo *log, unsigned logNum,
                 return 1;
             }
 #ifdef WITH_ACL
-            if ((prev_acl = acl_get_file(log->files[logNum], ACL_TYPE_ACCESS)) == NULL) {
+            if ((prev_acl = get_file_acl(-1, log->files[logNum])) == NULL) {
                 if (is_acl_well_supported(errno)) {
                     message(MESS_ERROR, "getting file ACL %s: %s\n",
                             log->files[logNum], strerror(errno));
@@ -2262,7 +2311,7 @@ static int rotateSingleLog(const struct logInfo *log, unsigned logNum,
                             &sb, prev_acl, have_create_mode);
 #ifdef WITH_ACL
                     if (prev_acl) {
-                        acl_free(prev_acl);
+                        free(prev_acl);
                         prev_acl = NULL;
                     }
 #endif
@@ -2287,7 +2336,7 @@ static int rotateSingleLog(const struct logInfo *log, unsigned logNum,
 
 #ifdef WITH_ACL
         if (prev_acl) {
-            acl_free(prev_acl);
+            free(prev_acl);
             prev_acl = NULL;
         }
 #endif /* WITH_ACL */
@@ -2719,7 +2768,7 @@ static int writeState(const char *stateFilename)
     }
 
 #ifdef WITH_ACL
-    if ((prev_acl = acl_get_fd(fdcurr)) == NULL) {
+    if ((prev_acl = get_file_acl(fdcurr, NULL)) == NULL) {
         if (is_acl_well_supported(errno)) {
             message(MESS_ERROR, "getting file ACL %s: %s\n",
                     stateFilename, strerror(errno));
@@ -2742,7 +2791,7 @@ static int writeState(const char *stateFilename)
     fdsave = createOutputFile(tmpFilename, O_RDWR, &sb, prev_acl, force_mode);
 #ifdef WITH_ACL
     if (prev_acl) {
-        acl_free(prev_acl);
+        free(prev_acl);
         prev_acl = NULL;
     }
 #endif
