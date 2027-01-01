@@ -2,6 +2,7 @@
 #include <limits.h>
 #include <ctype.h>
 #include <dirent.h>
+#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <popt.h>
@@ -523,8 +524,41 @@ static struct logState *findState(const char *fn)
     return p;
 }
 
+/* system, which runs the shell, is in a library of its own, which only
+   scripts need: it is opened for them.
+   https://uapi-group.org/specifications/specs/elf_dlopen_metadata/ */
+#define SHELL_LIBRARY "libglibc-shell.so.1"
+#define SHELL_NOTE \
+    "[{\"feature\":\"shell\",\"description\":\"Run the scripts of the configuration\"," \
+    "\"priority\":\"recommended\",\"soname\":[\"" SHELL_LIBRARY "\"]}]"
+static const struct {
+    unsigned int namesz, descsz, type;
+    char vendor[4];
+    char json[sizeof(SHELL_NOTE)];
+} shell_note __attribute__((used, aligned(4), section(".note.dlopen"))) = {
+    4, sizeof(SHELL_NOTE), 0x407c0c0a, "FDO", SHELL_NOTE
+};
+
+/* Writes arg to command as one word of the shell's. */
+static void quoteArg(FILE *command, const char *arg)
+{
+    fputs(" '", command);
+    for (; *arg; ++arg) {
+        if (*arg == '\'')
+            fputs("'\\''", command);
+        else
+            putc(*arg, command);
+    }
+    putc('\'', command);
+}
+
 static int runScript(const struct logInfo *log, const char *logfn, const char *logrotfn, const char *script)
 {
+    __typeof__(system) *run;
+    void *library;
+    FILE *command;
+    char *text;
+    size_t size;
     int rc;
     pid_t pid;
 
@@ -534,10 +568,34 @@ static int runScript(const struct logInfo *log, const char *logfn, const char *l
         return 0;
     }
 
+    library = dlopen(SHELL_LIBRARY, RTLD_NOW);
+    run = library ? dlsym(library, "system") : NULL;
+    if (run == NULL) {
+        message(MESS_ERROR, "cannot execute sub-shell: %s\n", dlerror());
+        return 1;
+    }
+
+    /* The script's arguments are the names of the log. */
+    command = open_memstream(&text, &size);
+    if (command == NULL) {
+        message_OOM();
+        return 1;
+    }
+    fputs("set --", command);
+    quoteArg(command, logfn);
+    if (logrotfn)
+        quoteArg(command, logrotfn);
+    fprintf(command, "; %s", script);
+    if (fclose(command) != 0) {
+        message_OOM();
+        return 1;
+    }
+
     pid = fork();
 
     if (pid == -1) {
         message(MESS_ERROR, "cannot fork: %s\n", strerror(errno));
+        free(text);
         return 1;
     }
 
@@ -547,11 +605,13 @@ static int runScript(const struct logInfo *log, const char *logfn, const char *l
                 exit(1);
             }
         }
-        execl("/sw/bash/bin/sh", "sh", "-c", (char *) script, "logrotate_script", (char *) logfn, (char *) logrotfn, (char *) NULL);
-        message(MESS_ERROR, "cannot execute sub-shell: %s\n", strerror(errno));
-        exit(1);
+        rc = run(text);
+        if (rc == -1)
+            message(MESS_ERROR, "cannot execute sub-shell: %s\n", strerror(errno));
+        _exit(WIFEXITED(rc) ? WEXITSTATUS(rc) : 1);
     }
 
+    free(text);
     wait(&rc);
     return rc;
 }
